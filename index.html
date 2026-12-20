@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d">
+<title>Control de Ventas</title>
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--t:#1d2a22;--m:#5d6b62;--g:#14532d;--gl:#dcefe2;--ok:#15803d;--no:#b42318;--wa:#9a6700;--ln:#d9d6ca}
+@media(prefers-color-scheme:dark){:root{--bg:#12170f;--card:#1b2217;--t:#e8efe4;--m:#9aa89b;--g:#7bd09a;--gl:#22331f;--ok:#6fd08c;--no:#ff8a7a;--wa:#e3b341;--ln:#2d3829}}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--t);font:16px/1.45 Georgia,'Times New Roman',serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3,button,label,th,.tabs a,small,select,input{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--g);color:#fff}
+header h1{font-size:18px;margin:0;flex:1}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;padding:7px 12px;border-radius:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:#e3b341}.dot.on{background:#6fd08c}
+main{max-width:980px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ln);margin-bottom:14px;overflow:auto}
+.tabs a{padding:9px 14px;cursor:pointer;color:var(--m);white-space:nowrap}
+.tabs a.on{color:var(--g);border-bottom:3px solid var(--g);margin-bottom:-2px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:14px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:12px 0 6px}
+button{background:var(--g);color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:15px;cursor:pointer}
+button.s{background:transparent;color:var(--g);border:1px solid var(--g)}button.d{background:var(--no)}
+button:disabled{opacity:.4}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--t);font-size:16px}
+textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row>*{flex:1;min-width:130px}.row>button{flex:0 0 auto}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-family:system-ui,sans-serif;font-size:14px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left}td:not(:first-child),th:not(:first-child){text-align:right}
+th{background:var(--gl);position:sticky;top:0}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}.wa{color:var(--wa);font-weight:700}
+.msg{background:var(--gl);padding:10px;border-radius:6px;margin:8px 0;font-family:system-ui,sans-serif;font-size:14px}
+.pr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}.pr span{flex:1}.pr input{width:110px;text-align:right}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0}
+small{color:var(--m)}label{font-size:13px;color:var(--m)}
+</style>
+</head>
+<body>
+<header><h1>Control de Ventas</h1><span class="dot" id="dot" title="Conexión"></span><span id="who"></span><button id="out" hidden onclick="salir()">Salir</button></header>
+<main id="app">Cargando…</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS=(k,v)=>v===undefined?JSON.parse(localStorage.getItem(k)||'null'):(v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v)));
+const r2=v=>Math.round(v*100)/100,num=v=>{v=parseFloat(String(v??'').replace(',','.'));return isNaN(v)?null:v};
+let db,S={u:LS('u'),acc:null,t:null,c:[],h:[],tab:'turno',rd:null,ld:false},unC,unH;
+
+// ---------- arranque ----------
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{const m={name:'Control de Ventas',short_name:'Ventas',start_url:location.href.split('#')[0],display:'standalone',background_color:'#14532d',theme_color:'#14532d',icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#14532d"/><text x="50" y="68" font-size="60" text-anchor="middle" fill="#fff">V</text></svg>'),sizes:'any',type:'image/svg+xml'}]};
+const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));document.head.appendChild(l)}catch(e){}
+function net(){$('#dot').className='dot'+(navigator.onLine?' on':'')}addEventListener('online',()=>{net();render()});addEventListener('offline',net);net();
+
+function init(){
+ const cfg=LS('fbcfg');if(!cfg)return setup();
+ try{firebase.initializeApp(cfg);db=firebase.firestore();db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){LS('fbcfg',null);return setup('Configuración inválida: '+e.message)}
+ db.collection('cfg').doc('acceso').onSnapshot(d=>{S.acc=d.exists?d.data():null;S.ld=d.exists||!d.metadata.fromCache;render()});
+ db.collection('cfg').doc('turno').onSnapshot(d=>{S.t=d.exists?d.data():null;listenC();render()});
+}
+function setup(err){$('#app').innerHTML=`<div class=card><h2>Conectar con la nube</h2>${err?`<div class=msg>${esc(err)}</div>`:''}<p>Pega aquí el <b>firebaseConfig</b> de tu proyecto Firebase (Configuración del proyecto → Tus apps). Se guarda solo en este dispositivo.</p><textarea id=cf placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }'></textarea><div class=row><button onclick=guardaCfg()>Guardar y entrar</button></div></div>`}
+function guardaCfg(){try{const t=$('#cf').value;const o=new Function('return ('+t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)+')')();if(!o.projectId)throw Error('Falta projectId');LS('fbcfg',o);location.reload()}catch(e){setup('No pude leer la configuración: '+e.message)}}
+function listenC(){const id=S.t?.id;if(!id){unC&&unC();unC=null;S.c=[];S.cid=null;return}if(S.cid===id)return;unC&&unC();S.cid=id;unC=db.collection('conteos').where('tid','==',id).onSnapshot(q=>{S.c=q.docs.map(d=>({id:d.id,...d.data()}));render()})}
+function listenH(){if(unH||!db)return;unH=db.collection('hist').orderBy('cerrado','desc').onSnapshot(q=>{S.h=q.docs.map(d=>({id:d.id,...d.data()}));render()})}
+
+// ---------- render ----------
+function render(){
+ const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))return;
+ if(!db)return;const app=$('#app');
+ $('#out').hidden=!S.u;$('#who').textContent=S.u?(S.u.role=='admin'?'Administrador':S.u.nombre):'';
+ if(!S.ld){app.innerHTML='<div class=card>Cargando datos…</div>';return}
+ if(!S.acc){app.innerHTML=`<div class=card><h2>Primer uso</h2><p>Crea el PIN del administrador. Solo tú podrás cambiar datos y ver el historial.</p><div class=row><input id=p1 type=password inputmode=numeric placeholder="PIN (mín. 4 dígitos)"><button onclick=creaAdmin()>Crear acceso</button></div></div>`;return}
+ if(!S.u){const o=S.acc.deps.filter(d=>d.nombre).map(d=>`<option value="${d.id}">${esc(d.nombre)} · Turno ${d.turno}</option>`).join('');
+  app.innerHTML=`<div class=card><h2>Entrar</h2><div class=row><select id=lu><option value=admin>Administrador</option>${o}</select><input id=lp type=password inputmode=numeric placeholder=PIN><button onclick=entra()>Entrar</button></div></div>`;return}
+ if(S.u.role=='admin'){listenH();vAdmin()}else vDep();
+}
+function creaAdmin(){const p=$('#p1').value;if(p.length<4)return alert('El PIN debe tener al menos 4 dígitos.');
+ db.collection('cfg').doc('acceso').set({admin:p,deps:[1,2,3,4].map(i=>({id:'d'+i,nombre:'',pin:'',turno:i<3?1:2}))});}
+function entra(){const v=$('#lu').value,p=$('#lp').value;
+ if(v=='admin'){if(p!==S.acc.admin)return alert('PIN incorrecto.');S.u={role:'admin'}}
+ else{const d=S.acc.deps.find(x=>x.id==v);if(!d||p!==d.pin)return alert('PIN incorrecto.');S.u={role:'dep',id:d.id,nombre:d.nombre,turno:d.turno}}
+ LS('u',S.u);render()}
+function salir(){S.u=null;LS('u',null);render()}
+
+// ---------- dependienta ----------
+const nz=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const dk=()=>'dr_'+S.t.id+'_'+S.t.dia+'_'+S.u.id;
+function vDep(){
+ const t=S.t,app=$('#app');
+ if(!t||t.estado!='abierto'||t.turno!=S.u.turno){app.innerHTML='<div class=card><h2>Sin turno abierto</h2><p>Todavía no hay un turno abierto para ti. Espera a que la administradora lo abra.</p></div>';return}
+ const p=t.dias[t.dia]||[];
+ if(!p.length){app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><p>La lista de productos aún no está cargada.</p></div>`;return}
+ const key=t.id+'_'+t.dia+'_'+S.u.id,sv=S.c.find(x=>x.id==key);let dr=LS(dk());if(!dr){dr=sv?{...sv.cant}:{};LS(dk(),dr)}
+ const idx=Object.keys(dr).map(Number),sent=LS('up_'+key)||sv?.cant,J=JSON.stringify,dirty=J(sent||null)!==J(dr),sync=sv&&J(sv.cant)==J(dr);
+ const est=!sent?'Aún no has subido tu conteo.':dirty?'Tienes cambios sin subir. Pulsa Subir para actualizar.':sync?'Conteo subido. La administradora ya puede verlo.':'Guardado. Se subirá en cuanto haya internet.';
+ app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><small>Busca cada producto que contaste en tu área y escribe la cantidad.</small>
+ <div class=row><input id=q placeholder="Escribe el nombre del producto…" autocomplete=off oninput=sug()></div><div id=sg></div>
+ <div id=sel class=row hidden><b id=sn style="flex:1 1 100%"></b><input id=qt type=number inputmode=decimal min=0 step=any placeholder=Cantidad onkeydown="if(event.key=='Enter')agrega()"><button onclick=agrega()>Agregar</button></div></div>
+ <div class=card><h3>Mis conteos (${idx.length})</h3>${idx.length?idx.map(i=>`<div class=pr><span>${esc(p[i]?.n)}</span><input type=number inputmode=decimal min=0 step=any value="${dr[i]}" onchange="edita(${i},this.value)"><button class=s onclick="quita(${i})" title="Quitar">✕</button></div>`).join(''):'<small>Aún no has agregado productos.</small>'}
+ <div class=msg>${est}</div><div class=bar><div class=row><button onclick=sube() ${idx.length&&(dirty||!sent)?'':'disabled'}>Subir conteo a la nube</button></div></div></div>`}
+function sug(){S.sel=null;$('#sel').hidden=true;const q=nz($('#q').value).split(/\s+/).filter(Boolean),p=S.t.dias[S.t.dia],dr=LS(dk())||{};
+ if(!q.length){$('#sg').innerHTML='';return}
+ const m=[];p.forEach((x,i)=>{if(q.every(w=>nz(x.n).includes(w)))m.push(i)});
+ $('#sg').innerHTML=m.slice(0,8).map(i=>`<div class=pr style="cursor:pointer" onclick="elige(${i})"><span>${esc(p[i].n)}</span>${dr[i]!=null?'<small>contado: '+dr[i]+'</small>':''}</div>`).join('')||'<small>Sin coincidencias.</small>'}
+function elige(i){const p=S.t.dias[S.t.dia],dr=LS(dk())||{};S.sel=i;$('#sg').innerHTML='';$('#q').value=p[i].n;$('#sn').textContent=p[i].n;$('#sel').hidden=false;const e=$('#qt');e.value=dr[i]??'';e.focus();e.select()}
+function setD(i,v){const d=LS(dk())||{};if(v===null)delete d[i];else d[i]=v;LS(dk(),d)}
+function agrega(){const i=S.sel,v=num($('#qt').value);if(i==null)return;if(v===null||v<0)return alert('Escribe la cantidad contada.');setD(i,v);S.sel=null;vDep();$('#q').focus()}
+function edita(i,v){const n=num(v);if(n!==null&&n>=0)setD(i,n);vDep()}
+function quita(i){setD(i,null);vDep()}
+function sube(){const t=S.t,k=t.id+'_'+t.dia+'_'+S.u.id,d=LS(dk())||{},n=Object.keys(d).length;if(!n)return;
+ if(!confirm(`¿Subir ${n} productos contados? Podrás corregir y volver a subir mientras el turno siga abierto.`))return;
+ LS('up_'+k,d);db.collection('conteos').doc(k).set({tid:t.id,dia:t.dia,dep:S.u.id,nombre:S.u.nombre,cant:d,hora:Date.now()});vDep()}
+
+// ---------- administrador ----------
+function vAdmin(){
+ const T=[['turno','Turno'],['res','Resultados'],['hist','Historial'],['acc','Accesos']];
+ $('#app').innerHTML=`<div class=tabs>${T.map(([k,n])=>`<a class="${S.tab==k?'on':''}" onclick="S.tab='${k}';render()">${n}</a>`).join('')}</div>`+({turno:aTurno,res:aRes,hist:aHist,acc:aAcc}[S.tab])();
+}
+const open=()=>S.t&&S.t.estado=='abierto';
+function aTurno(){
+ const t=S.t;if(!open())return `<div class=card><h2>No hay turno abierto</h2><div class=row><select id=nt><option value=1>Turno 1</option><option value=2>Turno 2</option></select><button onclick=abre()>Abrir turno</button></div></div>`;
+ const deps=S.acc.deps.filter(d=>d.turno==t.turno&&d.nombre),p=t.dias[t.dia]||[];
+ return `<div class=card><h2>Turno ${t.turno} · Día ${t.dia} de 2</h2>
+ <h3>Datos del día (${p.length} productos)</h3>
+ <div class=row><button onclick=gsGet()>Traer desde Google Sheets</button></div><small>${gs().url?'Lee Producto, Existencia inicial y Existencia del sistema de tu hoja.':'Configura la conexión en Accesos.'}</small>
+ <h3>O pega las columnas</h3><textarea id=im placeholder="Producto&#9;Inicial&#9;Sistema"></textarea>
+ <div class=row><input type=file id=fi accept=".csv,.tsv,.txt" onchange=archivo(this)><button class=s onclick=importa()>Cargar datos</button></div></div>
+ <div class=card><h3>Conteos de este día</h3>${deps.map(d=>{const c=S.c.find(x=>x.dia==t.dia&&x.dep==d.id);return `<div class=row><span>${esc(d.nombre)}</span><span class="${c?'ok':'wa'}">${c?'Subió '+Object.keys(c.cant).length+' productos':'Pendiente'}</span></div>`}).join('')||'<small>Agrega las dependientas en Accesos.</small>'}</div>
+ <div class=card><div class=row><button onclick=continua() ${t.dia>=2?'disabled':''}>Continuar turno (pasar al día 2)</button><button class=d onclick=cierra()>Cerrar turno</button></div><small>Al cerrar, el turno completo pasa al historial.</small></div>`}
+function abre(){db.collection('cfg').doc('turno').set({id:String(Date.now()),estado:'abierto',turno:+$('#nt').value,dia:1,dias:{1:[]},abierto:Date.now()})}
+function archivo(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#im').value=r.result};r.readAsText(f)}
+function parse(x){return x.trim().split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':l.includes(';')?';':',').map(v=>v.trim().replace(/^"|"$/g,''))).filter(r=>r[0]).filter((r,i)=>!(i==0&&num(r[1])===null&&num(r[2])===null)).map(r=>({n:r[0],i:num(r[1]),s:num(r[2])}))}
+function importa(){const p=parse($('#im').value);if(!p.length)return alert('No encontré filas. Revisa que pegaste las columnas.');
+ if(!confirm(`Cargar ${p.length} productos en el Día ${S.t.dia}? Reemplaza los datos de este día.`+(S.c.length?' Ya hay conteos subidos: cambiar la lista ahora puede descuadrarlos.':'')))return;
+ db.collection('cfg').doc('turno').update({['dias.'+S.t.dia]:p})}
+function reabre(id){if(confirm('¿Reabrir el conteo para que lo corrija?')){db.collection('conteos').doc(id).delete();LS('up_'+id,null)}}
+function continua(){const p=(S.t.dias[1]||[]).map(x=>({n:x.n,i:x.s,s:null}));
+ if(confirm('¿Pasar al día 2? Se copian los productos con el sistema de cierre como inicial.'))db.collection('cfg').doc('turno').update({dia:2,'dias.2':p})}
+async function cierra(){if(!confirm('¿Cerrar el turno? Se guardará en el historial.'))return;
+ const t=S.t,dias={};Object.keys(t.dias).forEach(d=>dias[d]={p:t.dias[d],c:S.c.filter(x=>x.dia==d).map(x=>({nombre:x.nombre,cant:x.cant}))});
+ const b=db.batch();b.set(db.collection('hist').doc(t.id),{turno:t.turno,abierto:t.abierto,cerrado:Date.now(),dias});
+ S.c.forEach(x=>b.delete(db.collection('conteos').doc(x.id)));b.update(db.collection('cfg').doc('turno'),{estado:'cerrado'});b.commit()}
+
+function calc(x,i,cs){
+ const v=cs.map(c=>c.cant?.[i]),hay=v.some(a=>a!=null),tot=r2(v.reduce((a,b)=>a+Number(b??0),0)),hs=x.s!=null,d=r2(tot-(x.s??0));let e,c;
+ if(!cs.length){e='Pendiente';c='wa'}else if(!hs){e=hay?'Sin sistema':'—';c='wa'}else if(!hay){if(x.s==0){e='OK';c='ok'}else{e='No contado';c='wa'}}
+ else if(d==0){e='OK';c='ok'}else if(d<0){e='Falta '+(-d);c='no'}else{e='Sobra '+d;c='no'}
+ return{v:v.filter(a=>a!=null),hay,tot,hs,d,e,c}}
+function tabla(p,cs){
+ return `<div class=sc><table><tr><th>Producto<th>Inicial<th>Sistema<th>Contado<th>Dif.<th>Estado</tr>${p.map((x,i)=>{const k=calc(x,i,cs);
+ return `<tr><td>${esc(x.n)}<td>${x.i??''}<td>${x.s??''}<td>${k.hay?k.tot:''}${k.v.length>1?` <small>(${k.v.join(' + ')})</small>`:''}<td>${k.hay&&k.hs?(k.d>0?'+':'')+k.d:''}<td class=${k.c}>${k.e}</tr>`}).join('')}</table></div>`}
+function aRes(){
+ const t=S.t;if(!t||!t.dias)return '<div class=card>Aún no hay datos.</div>';
+ const d=S.rd&&t.dias[S.rd]?S.rd:t.dia,p=t.dias[d]||[],cs=S.c.filter(x=>x.dia==d);
+ const falta=S.acc.deps.filter(x=>x.turno==t.turno&&x.nombre&&!cs.find(c=>c.dep==x.id)).map(x=>x.nombre);
+ return `<div class=card><h2>Turno ${t.turno} · Día ${d}</h2><div class=row><select onchange="S.rd=+this.value;render()">${Object.keys(t.dias).map(k=>`<option value=${k} ${k==d?'selected':''}>Día ${k}</option>`).join('')}</select><button class=s onclick="exporta(${d})">Descargar CSV</button><button onclick="gsPut(${d})">Enviar a Google Sheets</button></div>
+ ${falta.length?`<div class=msg>Falta subir: ${esc(falta.join(', '))}. Las diferencias no son definitivas.</div>`:''}
+ ${p.length?tabla(p,cs):'<p>Carga los datos de la hoja en la pestaña Turno.</p>'}<small>El sistema es la referencia: Contado = suma de lo que contaron las dependientas.</small></div>`}
+function exporta(d){const t=S.t,p=t.dias[d],cs=S.c.filter(x=>x.dia==d);
+ const rows=[['Producto','Inicial','Sistema','Contado','Diferencia','Estado']].concat(p.map((x,i)=>{const k=calc(x,i,cs);return [x.n,x.i??'',x.s??'',k.hay?k.tot:'',k.hay&&k.hs?k.d:'',k.e]}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download=`turno${t.turno}_dia${d}.csv`;a.click()}
+const gs=()=>LS('gs')||{};
+async function gsGet(){const g=gs();if(!g.url)return alert('Primero configura Google Sheets en Accesos.');
+ try{const r=await(await fetch(g.url+'?token='+encodeURIComponent(g.token||'')+'&hoja='+encodeURIComponent(g.hoja||''))).json();if(!r.ok)throw Error(r.error);
+ const p=r.rows.map(r=>({n:String(r[0]).trim(),i:num(r[1]),s:num(r[2])})).filter(x=>x.n);if(!p.length)return alert('La hoja no tiene productos.');
+ if(!confirm(`Cargar ${p.length} productos en el Día ${S.t.dia}? Reemplaza los datos de este día.`+(S.c.length?' Ya hay conteos subidos: cambiar la lista ahora puede descuadrarlos.':'')))return;
+ db.collection('cfg').doc('turno').update({['dias.'+S.t.dia]:p})}catch(e){alert('No se pudo leer Google Sheets (¿hay internet?): '+e.message)}}
+async function gsPut(d){const g=gs();if(!g.url)return alert('Primero configura Google Sheets en Accesos.');
+ const p=S.t.dias[d],cs=S.c.filter(x=>x.dia==d),rows=p.map((x,i)=>{const k=calc(x,i,cs);return [x.n,k.hay?k.tot:'',k.hay&&k.hs?k.d:'',k.e]});
+ try{const r=await(await fetch(g.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:g.token,hoja:g.hoja,rows})})).json();if(!r.ok)throw Error(r.error);alert('Resultados enviados a Google Sheets (columnas Contado, Diferencia y Estado).')}catch(e){alert('No se pudo enviar (¿hay internet?): '+e.message)}}
+function gsSave(){LS('gs',{url:$('#gu').value.trim(),token:$('#gk').value.trim(),hoja:$('#gh').value.trim()});alert('Conexión guardada en este dispositivo.')}
+function aHist(){
+ if(!S.h.length)return '<div class=card>Todavía no hay turnos cerrados.</div>';
+ return S.h.map(h=>`<div class=card><h2>Turno ${h.turno} · cerrado ${new Date(h.cerrado).toLocaleString('es')}</h2>${Object.keys(h.dias).map(d=>`<h3>Día ${d}</h3>${tabla(h.dias[d].p,h.dias[d].c)}`).join('')}</div>`).join('')}
+function aAcc(){
+ const a=S.acc,g=gs();return `<div class=card><h2>Accesos</h2><label>PIN del administrador</label><div class=row><input id=ap value="${esc(a.admin)}"></div>
+ ${[1,2].map(n=>`<h3>Turno ${n}</h3>`+a.deps.filter(d=>d.turno==n).map(d=>`<div class=row><input id=n_${d.id} placeholder="Nombre" value="${esc(d.nombre)}"><input id=k_${d.id} placeholder="PIN" value="${esc(d.pin)}"></div>`).join('')).join('')}
+ <div class=row><button onclick=guardaAcc()>Guardar accesos</button></div></div>
+ <div class=card><h2>Google Sheets</h2><small>Se guarda solo en este dispositivo. Las dependientas no lo necesitan.</small>
+ <label>URL de la aplicación web</label><div class=row><input id=gu value="${esc(g.url||'')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
+ <label>Clave</label><div class=row><input id=gk value="${esc(g.token||'')}"></div>
+ <label>Nombre de la hoja (vacío = la primera)</label><div class=row><input id=gh value="${esc(g.hoja||'')}"></div>
+ <div class=row><button onclick=gsSave()>Guardar conexión</button></div></div>`}
+function guardaAcc(){const a=S.acc,p=$('#ap').value;if(p.length<4)return alert('PIN de administrador: mínimo 4 dígitos.');
+ db.collection('cfg').doc('acceso').set({admin:p,deps:a.deps.map(d=>({...d,nombre:$('#n_'+d.id).value.trim(),pin:$('#k_'+d.id).value.trim()}))}).then(()=>alert('Guardado.'))}
+init();
+</script>
+</body>
+</html>
