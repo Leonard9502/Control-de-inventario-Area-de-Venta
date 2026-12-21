@@ -3,42 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#14532d">
+<meta name="theme-color" content="#3b63e6">
 <title>Control de Ventas</title>
 <style>
-:root{--bg:#f3f1ea;--card:#fff;--t:#1d2a22;--m:#5d6b62;--g:#14532d;--gl:#dcefe2;--ok:#15803d;--no:#b42318;--wa:#9a6700;--ln:#d9d6ca}
-@media(prefers-color-scheme:dark){:root{--bg:#12170f;--card:#1b2217;--t:#e8efe4;--m:#9aa89b;--g:#7bd09a;--gl:#22331f;--ok:#6fd08c;--no:#ff8a7a;--wa:#e3b341;--ln:#2d3829}}
+:root{--bg:#f1f5f9;--card:#fff;--t:#1e293b;--m:#64748b;--g:#3b63e6;--bt:#3b63e6;--gl:#eef2ff;--ok:#15803d;--no:#c9372c;--wa:#b45309;--ln:#e2e8f0;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.07)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#162033;--t:#e8edf5;--m:#94a3b8;--g:#8ba7ff;--bt:#4a6cf0;--gl:#1f2d4a;--ok:#4ade80;--no:#ff8f82;--wa:#fbbf24;--ln:#263552;--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
 [hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--t);font:16px/1.45 Georgia,'Times New Roman',serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-h1,h2,h3,button,label,th,.tabs a,small,select,input{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
-header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--g);color:#fff}
-header h1{font-size:18px;margin:0;flex:1}
-header button{background:rgba(255,255,255,.18);color:#fff;border:0;padding:7px 12px;border-radius:6px}
-.dot{width:10px;height:10px;border-radius:50%;background:#e3b341}.dot.on{background:#6fd08c}
-main{max-width:980px;margin:0 auto;padding:14px}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ln);margin-bottom:14px;overflow:auto}
-.tabs a{padding:9px 14px;cursor:pointer;color:var(--m);white-space:nowrap}
-.tabs a.on{color:var(--g);border-bottom:3px solid var(--g);margin-bottom:-2px;font-weight:700}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:14px;margin-bottom:14px}
-h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:12px 0 6px}
-button{background:var(--g);color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:15px;cursor:pointer}
-button.s{background:transparent;color:var(--g);border:1px solid var(--g)}button.d{background:var(--no)}
-button:disabled{opacity:.4}
-input,select,textarea{width:100%;padding:10px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--t);font-size:16px}
+body{background:var(--bg);color:var(--t);font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--card);box-shadow:0 1px 0 var(--ln),0 6px 18px rgba(15,23,42,.05)}
+header h1{font-size:19px;margin:0;flex:1;font-weight:800;letter-spacing:-.2px}
+header button{background:var(--gl);color:var(--g);border:0;padding:7px 14px;border-radius:9px;font-weight:700;box-shadow:none}
+#who{background:var(--gl);color:var(--g);padding:5px 12px;border-radius:999px;font-weight:700;font-size:13px}#who:empty{display:none}
+.dot{width:10px;height:10px;border-radius:50%;background:#f59e0b}.dot.on{background:#22c55e}
+main{max-width:1100px;margin:0 auto;padding:16px}main.d{max-width:560px}
+@media(min-width:900px){main.g{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}main.g>.tabs{grid-column:1/-1;margin-bottom:0}main.g>.card{margin:0}}
+main>.card:only-child{max-width:460px;margin:7vh auto}
+.tabs{display:flex;gap:4px;background:var(--card);padding:5px;border-radius:13px;box-shadow:var(--sh);margin-bottom:16px;overflow:auto}
+.tabs a{padding:9px 16px;cursor:pointer;color:var(--m);white-space:nowrap;border-radius:9px;font-weight:600}
+.tabs a.on{background:var(--bt);color:#fff;box-shadow:0 4px 12px rgba(59,99,230,.35)}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:20px;margin-bottom:16px}
+.tabs+.card{border-top:4px solid var(--bt)}
+h2{font-size:19px;margin:0 0 6px;font-weight:800}h3{font-size:14px;margin:16px 0 8px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.4px}
+button{background:var(--bt);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(59,99,230,.3);transition:transform .08s,filter .15s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.97)}
+button.s{background:var(--gl);color:var(--g);box-shadow:none}button.d{background:var(--no);box-shadow:0 2px 8px rgba(201,55,44,.3)}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;background:var(--card);color:var(--t);font:16px system-ui,sans-serif}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--bt);box-shadow:0 0 0 3px rgba(59,99,230,.22)}
 textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row>*{flex:1;min-width:130px}.row>button{flex:0 0 auto}
-.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-family:system-ui,sans-serif;font-size:14px}
-th,td{padding:7px 9px;border-bottom:1px solid var(--ln);text-align:left}td:not(:first-child),th:not(:first-child){text-align:right}
-th{background:var(--gl);position:sticky;top:0}
+#q{font-size:17px;padding:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}.row>*{flex:1;min-width:130px}.row>button{flex:0 0 auto}
+.sc{overflow:auto;max-height:62vh;border-radius:12px;border:1px solid var(--ln)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--ln);text-align:left}td:not(:first-child),th:not(:first-child){text-align:right}
+td:first-child{font-weight:600}th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--m);position:sticky;top:0}
+tr:hover td{background:var(--gl)}
 .ok{color:var(--ok);font-weight:700}.no{color:var(--no);font-weight:700}.wa{color:var(--wa);font-weight:700}
-.msg{background:var(--gl);padding:10px;border-radius:6px;margin:8px 0;font-family:system-ui,sans-serif;font-size:14px}
-.pr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}.pr span{flex:1}.pr input{width:110px;text-align:right}
-.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0}
-small{color:var(--m)}label{font-size:13px;color:var(--m)}
+.pl{display:inline-block;padding:3px 11px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.pl.ok{background:rgba(34,197,94,.15)}.pl.no{background:rgba(239,68,68,.14)}.pl.wa{background:rgba(245,158,11,.17)}
+.st{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.tl{flex:1;min-width:120px;padding:12px 14px;border-radius:12px;cursor:pointer;border:2px solid transparent;font-weight:700;font-size:13px}
+.tl b{display:block;font-size:26px;line-height:1.1}.tl.ok{background:rgba(34,197,94,.13)}.tl.no{background:rgba(239,68,68,.12)}.tl.wa{background:rgba(245,158,11,.15)}.tl.on{border-color:currentColor}
+.msg{background:var(--gl);border-left:4px solid var(--bt);padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.pr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln)}.pr span{flex:1;font-weight:600}.pr input{width:110px;text-align:right;font-weight:700}
+#sg .pr{background:var(--bg);border-radius:10px;margin:6px 0;padding:13px 14px;border:0}#sg .pr:hover{background:var(--gl)}
+.bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--card) 35%);padding-top:14px}
+small{color:var(--m)}label{font-size:13px;color:var(--m);font-weight:600}
 </style>
 </head>
 <body>
-<header><h1>Control de Ventas</h1><span class="dot" id="dot" title="Conexión"></span><span id="who"></span><button id="out" hidden onclick="salir()">Salir</button></header>
+<header><h1>📦 Control de Ventas</h1><span class="dot" id="dot" title="Conexión"></span><span id="who"></span><button id="out" hidden onclick="salir()">Salir</button></header>
 <main id="app">Cargando…</main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -51,7 +65,7 @@ let db,S={u:LS('u'),acc:null,t:null,c:[],h:[],tab:'turno',rd:null,ld:false},unC,
 
 // ---------- arranque ----------
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-try{const m={name:'Control de Ventas',short_name:'Ventas',start_url:location.href.split('#')[0],display:'standalone',background_color:'#14532d',theme_color:'#14532d',icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#14532d"/><text x="50" y="68" font-size="60" text-anchor="middle" fill="#fff">V</text></svg>'),sizes:'any',type:'image/svg+xml'}]};
+try{const m={name:'Control de Ventas',short_name:'Ventas',start_url:location.href.split('#')[0],display:'standalone',background_color:'#3b63e6',theme_color:'#3b63e6',icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b63e6"/><text x="50" y="68" font-size="60" text-anchor="middle" fill="#fff">V</text></svg>'),sizes:'any',type:'image/svg+xml'}]};
 const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));document.head.appendChild(l)}catch(e){}
 function net(){$('#dot').className='dot'+(navigator.onLine?' on':'')}addEventListener('online',()=>{net();render()});addEventListener('offline',net);net();
 
@@ -69,12 +83,12 @@ function listenH(){if(unH||!db)return;unH=db.collection('hist').orderBy('cerrado
 // ---------- render ----------
 function render(){
  const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&$('#app').contains(a))return;
- if(!db)return;const app=$('#app');
+ if(!db)return;const app=$('#app');app.className='';
  $('#out').hidden=!S.u;$('#who').textContent=S.u?(S.u.role=='admin'?'Administrador':S.u.nombre):'';
  if(!S.ld){app.innerHTML='<div class=card>Cargando datos…</div>';return}
  if(!S.acc){app.innerHTML=`<div class=card><h2>Primer uso</h2><p>Crea el PIN del administrador. Solo tú podrás cambiar datos y ver el historial.</p><div class=row><input id=p1 type=password inputmode=numeric placeholder="PIN (mín. 4 dígitos)"><button onclick=creaAdmin()>Crear acceso</button></div></div>`;return}
  if(!S.u){const o=S.acc.deps.filter(d=>d.nombre).map(d=>`<option value="${d.id}">${esc(d.nombre)} · Turno ${d.turno}</option>`).join('');
-  app.innerHTML=`<div class=card><h2>Entrar</h2><div class=row><select id=lu><option value=admin>Administrador</option>${o}</select><input id=lp type=password inputmode=numeric placeholder=PIN><button onclick=entra()>Entrar</button></div></div>`;return}
+  app.innerHTML=`<div class=card><h2>🔐 Entrar</h2><div class=row><select id=lu><option value=admin>Administrador</option>${o}</select><input id=lp type=password inputmode=numeric placeholder=PIN><button onclick=entra()>Entrar</button></div></div>`;return}
  if(S.u.role=='admin'){listenH();vAdmin()}else vDep();
 }
 function creaAdmin(){const p=$('#p1').value;if(p.length<4)return alert('El PIN debe tener al menos 4 dígitos.');
@@ -89,18 +103,18 @@ function salir(){S.u=null;LS('u',null);render()}
 const nz=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const dk=()=>'dr_'+S.t.id+'_'+S.t.dia+'_'+S.u.id;
 function vDep(){
- const t=S.t,app=$('#app');
+ const t=S.t,app=$('#app');app.className='d';
  if(!t||t.estado!='abierto'||t.turno!=S.u.turno){app.innerHTML='<div class=card><h2>Sin turno abierto</h2><p>Todavía no hay un turno abierto para ti. Espera a que la administradora lo abra.</p></div>';return}
  const p=t.dias[t.dia]||[];
  if(!p.length){app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><p>La lista de productos aún no está cargada.</p></div>`;return}
  const key=t.id+'_'+t.dia+'_'+S.u.id,sv=S.c.find(x=>x.id==key);let dr=LS(dk());if(!dr){dr=sv?{...sv.cant}:{};LS(dk(),dr)}
  const idx=Object.keys(dr).map(Number),sent=LS('up_'+key)||sv?.cant,J=JSON.stringify,dirty=J(sent||null)!==J(dr),sync=sv&&J(sv.cant)==J(dr);
  const est=!sent?'Aún no has subido tu conteo.':dirty?'Tienes cambios sin subir. Pulsa Subir para actualizar.':sync?'Conteo subido. La administradora ya puede verlo.':'Guardado. Se subirá en cuanto haya internet.';
- app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><small>Busca cada producto que contaste en tu área y escribe la cantidad.</small>
- <div class=row><input id=q placeholder="Escribe el nombre del producto…" autocomplete=off oninput=sug()></div><div id=sg></div>
+ app.innerHTML=`<div class=card><h2>🧮 Turno ${t.turno} · Día ${t.dia}</h2><small>Busca cada producto que contaste en tu área y escribe la cantidad.</small>
+ <div class=row><input id=q placeholder="🔍 Escribe el nombre del producto…" autocomplete=off oninput=sug()></div><div id=sg></div>
  <div id=sel class=row hidden><b id=sn style="flex:1 1 100%"></b><input id=qt type=number inputmode=decimal min=0 step=any placeholder=Cantidad onkeydown="if(event.key=='Enter')agrega()"><button onclick=agrega()>Agregar</button></div></div>
- <div class=card><h3>Mis conteos (${idx.length})</h3>${idx.length?idx.map(i=>`<div class=pr><span>${esc(p[i]?.n)}</span><input type=number inputmode=decimal min=0 step=any value="${dr[i]}" onchange="edita(${i},this.value)"><button class=s onclick="quita(${i})" title="Quitar">✕</button></div>`).join(''):'<small>Aún no has agregado productos.</small>'}
- <div class=msg>${est}</div><div class=bar><div class=row><button onclick=sube() ${idx.length&&(dirty||!sent)?'':'disabled'}>Subir conteo a la nube</button></div></div></div>`}
+ <div class=card><h3>📝 Mis conteos (${idx.length})</h3>${idx.length?idx.map(i=>`<div class=pr><span>${esc(p[i]?.n)}</span><input type=number inputmode=decimal min=0 step=any value="${dr[i]}" onchange="edita(${i},this.value)"><button class=s onclick="quita(${i})" title="Quitar">✕</button></div>`).join(''):'<small>Aún no has agregado productos.</small>'}
+ <div class=msg>${est}</div><div class=bar><div class=row><button onclick=sube() ${idx.length&&(dirty||!sent)?'':'disabled'}>☁️ Subir conteo a la nube</button></div></div></div>`}
 function sug(){S.sel=null;$('#sel').hidden=true;const q=nz($('#q').value).split(/\s+/).filter(Boolean),p=S.t.dias[S.t.dia],dr=LS(dk())||{};
  if(!q.length){$('#sg').innerHTML='';return}
  const m=[];p.forEach((x,i)=>{if(q.every(w=>nz(x.n).includes(w)))m.push(i)});
@@ -116,20 +130,20 @@ function sube(){const t=S.t,k=t.id+'_'+t.dia+'_'+S.u.id,d=LS(dk())||{},n=Object.
 
 // ---------- administrador ----------
 function vAdmin(){
- const T=[['turno','Turno'],['res','Resultados'],['hist','Historial'],['acc','Accesos']];
- $('#app').innerHTML=`<div class=tabs>${T.map(([k,n])=>`<a class="${S.tab==k?'on':''}" onclick="S.tab='${k}';render()">${n}</a>`).join('')}</div>`+({turno:aTurno,res:aRes,hist:aHist,acc:aAcc}[S.tab])();
+ const T=[['turno','🕒 Turno'],['res','📊 Resultados'],['hist','🗂️ Historial'],['acc','🔐 Accesos']];
+ $('#app').className=(S.tab=='turno'||S.tab=='acc')?'g':'';$('#app').innerHTML=`<div class=tabs>${T.map(([k,n])=>`<a class="${S.tab==k?'on':''}" onclick="S.tab='${k}';render()">${n}</a>`).join('')}</div>`+({turno:aTurno,res:aRes,hist:aHist,acc:aAcc}[S.tab])();
 }
 const open=()=>S.t&&S.t.estado=='abierto';
 function aTurno(){
- const t=S.t;if(!open())return `<div class=card><h2>No hay turno abierto</h2><div class=row><select id=nt><option value=1>Turno 1</option><option value=2>Turno 2</option></select><button onclick=abre()>Abrir turno</button></div></div>`;
+ const t=S.t;if(!open())return `<div class=card><h2>No hay turno abierto</h2><div class=row><select id=nt><option value=1>Turno 1</option><option value=2>Turno 2</option></select><button onclick=abre()>▶️ Abrir turno</button></div></div>`;
  const deps=S.acc.deps.filter(d=>d.turno==t.turno&&d.nombre),p=t.dias[t.dia]||[];
- return `<div class=card><h2>Turno ${t.turno} · Día ${t.dia} de 2</h2>
+ return `<div class=card><h2>🕒 Turno ${t.turno} · Día ${t.dia} de 2</h2>
  <h3>Datos del día (${p.length} productos)</h3>
- <div class=row><button onclick=gsGet()>Traer desde Google Sheets</button></div><small>${gs().url?'Lee Producto, Existencia inicial y Existencia del sistema de tu hoja.':'Configura la conexión en Accesos.'}</small>
+ <div class=row><button onclick=gsGet()>📥 Traer desde Google Sheets</button></div><small>${gs().url?'Lee Producto, Existencia inicial y Existencia del sistema de tu hoja.':'Configura la conexión en Accesos.'}</small>
  <h3>O pega las columnas</h3><textarea id=im placeholder="Producto&#9;Inicial&#9;Sistema"></textarea>
  <div class=row><input type=file id=fi accept=".csv,.tsv,.txt" onchange=archivo(this)><button class=s onclick=importa()>Cargar datos</button></div></div>
- <div class=card><h3>Conteos de este día</h3>${deps.map(d=>{const c=S.c.find(x=>x.dia==t.dia&&x.dep==d.id);return `<div class=row><span>${esc(d.nombre)}</span><span class="${c?'ok':'wa'}">${c?'Subió '+Object.keys(c.cant).length+' productos':'Pendiente'}</span></div>`}).join('')||'<small>Agrega las dependientas en Accesos.</small>'}</div>
- <div class=card><div class=row><button onclick=continua() ${t.dia>=2?'disabled':''}>Continuar turno (pasar al día 2)</button><button class=d onclick=cierra()>Cerrar turno</button></div><small>Al cerrar, el turno completo pasa al historial.</small></div>`}
+ <div class=card><h3>👥 Conteos de este día</h3>${deps.map(d=>{const c=S.c.find(x=>x.dia==t.dia&&x.dep==d.id);return `<div class=row><span>👤 ${esc(d.nombre)}</span><span class="pl ${c?'ok':'wa'}">${c?'Subió '+Object.keys(c.cant).length+' productos':'Pendiente'}</span></div>`}).join('')||'<small>Agrega las dependientas en Accesos.</small>'}</div>
+ <div class=card><div class=row><button onclick=continua() ${t.dia>=2?'disabled':''}>➡️ Continuar turno (pasar al día 2)</button><button class=d onclick=cierra()>🔒 Cerrar turno</button></div><small>Al cerrar, el turno completo pasa al historial.</small></div>`}
 function abre(){db.collection('cfg').doc('turno').set({id:String(Date.now()),estado:'abierto',turno:+$('#nt').value,dia:1,dias:{1:[]},abierto:Date.now()})}
 function archivo(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#im').value=r.result};r.readAsText(f)}
 function parse(x){return x.trim().split(/\r?\n/).map(l=>l.split(l.includes('\t')?'\t':l.includes(';')?';':',').map(v=>v.trim().replace(/^"|"$/g,''))).filter(r=>r[0]).filter((r,i)=>!(i==0&&num(r[1])===null&&num(r[2])===null)).map(r=>({n:r[0],i:num(r[1]),s:num(r[2])}))}
@@ -149,16 +163,18 @@ function calc(x,i,cs){
  if(!cs.length){e='Pendiente';c='wa'}else if(!hs){e=hay?'Sin sistema':'—';c='wa'}else if(!hay){if(x.s==0){e='OK';c='ok'}else{e='No contado';c='wa'}}
  else if(d==0){e='OK';c='ok'}else if(d<0){e='Falta '+(-d);c='no'}else{e='Sobra '+d;c='no'}
  return{v:v.filter(a=>a!=null),hay,tot,hs,d,e,c}}
-function tabla(p,cs){
- return `<div class=sc><table><tr><th>Producto<th>Inicial<th>Sistema<th>Contado<th>Dif.<th>Estado</tr>${p.map((x,i)=>{const k=calc(x,i,cs);
- return `<tr><td>${esc(x.n)}<td>${x.i??''}<td>${x.s??''}<td>${k.hay?k.tot:''}${k.v.length>1?` <small>(${k.v.join(' + ')})</small>`:''}<td>${k.hay&&k.hs?(k.d>0?'+':'')+k.d:''}<td class=${k.c}>${k.e}</tr>`}).join('')}</table></div>`}
+function tiles(p,cs){const n={ok:0,no:0,wa:0};p.forEach((x,i)=>n[calc(x,i,cs).c]++);
+ return `<div class=st>${[['ok','✅','OK'],['no','⚠️','Con diferencia'],['wa','⏳','Pendientes']].map(([c,e,l])=>`<div class="tl ${c} ${S.fl==c?'on':''}" onclick="S.fl=S.fl=='${c}'?null:'${c}';render()"><b>${n[c]}</b>${e} ${l}</div>`).join('')}</div>`}
+function tabla(p,cs,fl){
+ return `<div class=sc><table><tr><th>Producto<th>Inicial<th>Sistema<th>Contado<th>Dif.<th>Estado</tr>${p.map((x,i)=>({x,i,k:calc(x,i,cs)})).filter(o=>!fl||o.k.c==fl).map(({x,k})=>
+ `<tr><td>${esc(x.n)}<td>${x.i??''}<td>${x.s??''}<td>${k.hay?k.tot:''}${k.v.length>1?` <small>(${k.v.join(' + ')})</small>`:''}<td>${k.hay&&k.hs?(k.d>0?'+':'')+k.d:''}<td><span class="pl ${k.c}">${k.e}</span></tr>`).join('')}</table></div>`}
 function aRes(){
  const t=S.t;if(!t||!t.dias)return '<div class=card>Aún no hay datos.</div>';
  const d=S.rd&&t.dias[S.rd]?S.rd:t.dia,p=t.dias[d]||[],cs=S.c.filter(x=>x.dia==d);
  const falta=S.acc.deps.filter(x=>x.turno==t.turno&&x.nombre&&!cs.find(c=>c.dep==x.id)).map(x=>x.nombre);
- return `<div class=card><h2>Turno ${t.turno} · Día ${d}</h2><div class=row><select onchange="S.rd=+this.value;render()">${Object.keys(t.dias).map(k=>`<option value=${k} ${k==d?'selected':''}>Día ${k}</option>`).join('')}</select><button class=s onclick="exporta(${d})">Descargar CSV</button><button onclick="gsPut(${d})">Enviar a Google Sheets</button></div>
+ return `<div class=card><h2>📊 Turno ${t.turno} · Día ${d}</h2><div class=row><select onchange="S.rd=+this.value;render()">${Object.keys(t.dias).map(k=>`<option value=${k} ${k==d?'selected':''}>Día ${k}</option>`).join('')}</select><button class=s onclick="exporta(${d})">⬇️ Descargar CSV</button><button onclick="gsPut(${d})">📤 Enviar a Google Sheets</button></div>
  ${falta.length?`<div class=msg>Falta subir: ${esc(falta.join(', '))}. Las diferencias no son definitivas.</div>`:''}
- ${p.length?tabla(p,cs):'<p>Carga los datos de la hoja en la pestaña Turno.</p>'}<small>El sistema es la referencia: Contado = suma de lo que contaron las dependientas.</small></div>`}
+ ${p.length?tiles(p,cs)+tabla(p,cs,S.fl):'<p>Carga los datos de la hoja en la pestaña Turno.</p>'}<small>El sistema es la referencia: Contado = suma de lo que contaron las dependientas.</small></div>`}
 function exporta(d){const t=S.t,p=t.dias[d],cs=S.c.filter(x=>x.dia==d);
  const rows=[['Producto','Inicial','Sistema','Contado','Diferencia','Estado']].concat(p.map((x,i)=>{const k=calc(x,i,cs);return [x.n,x.i??'',x.s??'',k.hay?k.tot:'',k.hay&&k.hs?k.d:'',k.e]}));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download=`turno${t.turno}_dia${d}.csv`;a.click()}
@@ -176,14 +192,14 @@ function aHist(){
  if(!S.h.length)return '<div class=card>Todavía no hay turnos cerrados.</div>';
  return S.h.map(h=>`<div class=card><h2>Turno ${h.turno} · cerrado ${new Date(h.cerrado).toLocaleString('es')}</h2>${Object.keys(h.dias).map(d=>`<h3>Día ${d}</h3>${tabla(h.dias[d].p,h.dias[d].c)}`).join('')}</div>`).join('')}
 function aAcc(){
- const a=S.acc,g=gs();return `<div class=card><h2>Accesos</h2><label>PIN del administrador</label><div class=row><input id=ap value="${esc(a.admin)}"></div>
+ const a=S.acc,g=gs();return `<div class=card><h2>🔐 Accesos</h2><label>PIN del administrador</label><div class=row><input id=ap value="${esc(a.admin)}"></div>
  ${[1,2].map(n=>`<h3>Turno ${n}</h3>`+a.deps.filter(d=>d.turno==n).map(d=>`<div class=row><input id=n_${d.id} placeholder="Nombre" value="${esc(d.nombre)}"><input id=k_${d.id} placeholder="PIN" value="${esc(d.pin)}"></div>`).join('')).join('')}
- <div class=row><button onclick=guardaAcc()>Guardar accesos</button></div></div>
- <div class=card><h2>Google Sheets</h2><small>Se guarda solo en este dispositivo. Las dependientas no lo necesitan.</small>
+ <div class=row><button onclick=guardaAcc()>💾 Guardar accesos</button></div></div>
+ <div class=card><h2>📗 Google Sheets</h2><small>Se guarda solo en este dispositivo. Las dependientas no lo necesitan.</small>
  <label>URL de la aplicación web</label><div class=row><input id=gu value="${esc(g.url||'')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
  <label>Clave</label><div class=row><input id=gk value="${esc(g.token||'')}"></div>
  <label>Nombre de la hoja (vacío = la primera)</label><div class=row><input id=gh value="${esc(g.hoja||'')}"></div>
- <div class=row><button onclick=gsSave()>Guardar conexión</button></div></div>`}
+ <div class=row><button onclick=gsSave()>💾 Guardar conexión</button></div></div>`}
 function guardaAcc(){const a=S.acc,p=$('#ap').value;if(p.length<4)return alert('PIN de administrador: mínimo 4 dígitos.');
  db.collection('cfg').doc('acceso').set({admin:p,deps:a.deps.map(d=>({...d,nombre:$('#n_'+d.id).value.trim(),pin:$('#k_'+d.id).value.trim()}))}).then(()=>alert('Guardado.'))}
 init();
