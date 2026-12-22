@@ -102,31 +102,40 @@ function salir(){S.u=null;LS('u',null);render()}
 // ---------- dependienta ----------
 const nz=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const dk=()=>'dr_'+S.t.id+'_'+S.t.dia+'_'+S.u.id;
+const H=(d,i)=>{const a=d?.[i];return Array.isArray(a)?a:a==null?[]:[{v:a,t:0}]},LV=a=>a.length?a[a.length-1].v:null;
+function mk(d){const cant={},hist={};Object.keys(d).forEach(i=>{const a=H(d,i);if(a.length){cant[i]=LV(a);hist[i]=a}});return{cant,hist}}
+const cs=m=>Object.keys(m.cant||{}).map(i=>i+'='+m.cant[i]+':'+(m.hist?.[i]||[]).map(e=>e.v+'@'+e.t).join(',')).join('|');
+function vIni(p,t){return `<div class=card><h2>📋 Existencia inicial</h2><small>Lo que había al empezar el Día ${t.dia} del turno.</small><div class=row><input id=qi placeholder="🔍 Buscar producto…" oninput=filtraI()></div><div class=sc><table><tr><th>Producto<th>Inicial</tr>${p.map(x=>`<tr data-n="${esc(nz(x.n))}"><td>${esc(x.n)}<td>${x.i??'—'}</tr>`).join('')}</table></div></div>`}
+function filtraI(){const q=nz($('#qi').value).split(/\s+/).filter(Boolean);document.querySelectorAll('tr[data-n]').forEach(r=>r.style.display=q.every(w=>r.dataset.n.includes(w))?'':'none')}
 function vDep(){
  const t=S.t,app=$('#app');app.className='d';
  if(!t||t.estado!='abierto'||t.turno!=S.u.turno){app.innerHTML='<div class=card><h2>Sin turno abierto</h2><p>Todavía no hay un turno abierto para ti. Espera a que la administradora lo abra.</p></div>';return}
  const p=t.dias[t.dia]||[];
  if(!p.length){app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><p>La lista de productos aún no está cargada.</p></div>`;return}
- const key=t.id+'_'+t.dia+'_'+S.u.id,sv=S.c.find(x=>x.id==key);let dr=LS(dk());if(!dr){dr=sv?{...sv.cant}:{};LS(dk(),dr)}
- const idx=Object.keys(dr).map(Number),sent=LS('up_'+key)||sv?.cant,J=JSON.stringify,dirty=J(sent||null)!==J(dr),sync=sv&&J(sv.cant)==J(dr);
+ const tabs=`<div class=tabs><a class="${S.dt!='i'?'on':''}" onclick="S.dt='c';vDep()">🧮 Conteo</a><a class="${S.dt=='i'?'on':''}" onclick="S.dt='i';vDep()">📋 Existencia inicial</a></div>`;
+ if(S.dt=='i'){app.innerHTML=tabs+vIni(p,t);return}
+ const key=t.id+'_'+t.dia+'_'+S.u.id,sv=S.c.find(x=>x.id==key);let dr=LS(dk());
+ if(!dr){dr={};if(sv)Object.keys(sv.cant).forEach(i=>dr[i]=sv.hist?.[i]||[{v:sv.cant[i],t:0}]);LS(dk(),dr)}
+ const idx=Object.keys(dr).filter(i=>H(dr,i).length).map(Number),cur=cs(mk(dr)),sent=LS('up_'+key)||sv,dirty=!!sent&&cs(sent)!==cur,sync=sv&&cs(sv)==cur;
  const est=!sent?'Aún no has subido tu conteo.':dirty?'Tienes cambios sin subir. Pulsa Subir para actualizar.':sync?'Conteo subido. La administradora ya puede verlo.':'Guardado. Se subirá en cuanto haya internet.';
- app.innerHTML=`<div class=card><h2>🧮 Turno ${t.turno} · Día ${t.dia}</h2><small>Busca cada producto que contaste en tu área y escribe la cantidad.</small>
+ app.innerHTML=tabs+`<div class=card><h2>🧮 Turno ${t.turno} · Día ${t.dia}</h2><small>Busca cada producto que contaste en tu área y escribe la cantidad. Si vendes y vuelves a contar, agrega el nuevo número: vale siempre el último.</small>
  <div class=row><input id=q placeholder="🔍 Escribe el nombre del producto…" autocomplete=off oninput=sug()></div><div id=sg></div>
- <div id=sel class=row hidden><b id=sn style="flex:1 1 100%"></b><input id=qt type=number inputmode=decimal min=0 step=any placeholder=Cantidad onkeydown="if(event.key=='Enter')agrega()"><button onclick=agrega()>Agregar</button></div></div>
- <div class=card><h3>📝 Mis conteos (${idx.length})</h3>${idx.length?idx.map(i=>`<div class=pr><span>${esc(p[i]?.n)}</span><input type=number inputmode=decimal min=0 step=any value="${dr[i]}" onchange="edita(${i},this.value)"><button class=s onclick="quita(${i})" title="Quitar">✕</button></div>`).join(''):'<small>Aún no has agregado productos.</small>'}
+ <div id=sel class=row hidden><b id=sn style="flex:1 1 100%"></b><input id=qt type=number inputmode=decimal min=0 step=any placeholder="Nuevo conteo" onkeydown="if(event.key=='Enter')agrega()"><button onclick=agrega()>Agregar</button></div></div>
+ <div class=card><h3>📝 Mis conteos (${idx.length})</h3>${idx.length?idx.map(i=>{const a=H(dr,i);return `<div class=pr><span>${esc(p[i]?.n)}${a.length>1?`<br><small>Antes: ${a.slice(0,-1).map(e=>e.v).join(' → ')}</small>`:''}</span><input type=number inputmode=decimal min=0 step=any value="${LV(a)}" onchange="edita(${i},this.value)">${a.length>1?`<button class=s onclick="deshace(${i})" title="Borrar el último número">↩</button>`:''}<button class=s onclick="quita(${i})" title="Quitar producto">✕</button></div>`}).join(''):'<small>Aún no has agregado productos.</small>'}
  <div class=msg>${est}</div><div class=bar><div class=row><button onclick=sube() ${idx.length&&(dirty||!sent)?'':'disabled'}>☁️ Subir conteo a la nube</button></div></div></div>`}
 function sug(){S.sel=null;$('#sel').hidden=true;const q=nz($('#q').value).split(/\s+/).filter(Boolean),p=S.t.dias[S.t.dia],dr=LS(dk())||{};
  if(!q.length){$('#sg').innerHTML='';return}
  const m=[];p.forEach((x,i)=>{if(q.every(w=>nz(x.n).includes(w)))m.push(i)});
- $('#sg').innerHTML=m.slice(0,8).map(i=>`<div class=pr style="cursor:pointer" onclick="elige(${i})"><span>${esc(p[i].n)}</span>${dr[i]!=null?'<small>contado: '+dr[i]+'</small>':''}</div>`).join('')||'<small>Sin coincidencias.</small>'}
-function elige(i){const p=S.t.dias[S.t.dia],dr=LS(dk())||{};S.sel=i;$('#sg').innerHTML='';$('#q').value=p[i].n;$('#sn').textContent=p[i].n;$('#sel').hidden=false;const e=$('#qt');e.value=dr[i]??'';e.focus();e.select()}
-function setD(i,v){const d=LS(dk())||{};if(v===null)delete d[i];else d[i]=v;LS(dk(),d)}
-function agrega(){const i=S.sel,v=num($('#qt').value);if(i==null)return;if(v===null||v<0)return alert('Escribe la cantidad contada.');setD(i,v);S.sel=null;vDep();$('#q').focus()}
-function edita(i,v){const n=num(v);if(n!==null&&n>=0)setD(i,n);vDep()}
-function quita(i){setD(i,null);vDep()}
-function sube(){const t=S.t,k=t.id+'_'+t.dia+'_'+S.u.id,d=LS(dk())||{},n=Object.keys(d).length;if(!n)return;
+ $('#sg').innerHTML=m.slice(0,8).map(i=>{const a=H(dr,i);return `<div class=pr style="cursor:pointer" onclick="elige(${i})"><span>${esc(p[i].n)}</span>${a.length?'<small>último: '+LV(a)+'</small>':''}</div>`}).join('')||'<small>Sin coincidencias.</small>'}
+function elige(i){const p=S.t.dias[S.t.dia],a=H(LS(dk())||{},i);S.sel=i;$('#sg').innerHTML='';$('#q').value=p[i].n;$('#sn').textContent=p[i].n+(a.length?' (último conteo: '+LV(a)+')':'');$('#sel').hidden=false;const e=$('#qt');e.value='';e.focus()}
+function push(i,v){const d=LS(dk())||{},a=H(d,i);if(!a.length||LV(a)!==v)a.push({v,t:Date.now()});d[i]=a;LS(dk(),d)}
+function agrega(){const i=S.sel,v=num($('#qt').value);if(i==null)return;if(v===null||v<0)return alert('Escribe la cantidad contada.');push(i,v);S.sel=null;vDep();$('#q').focus()}
+function edita(i,v){const n=num(v);if(n!==null&&n>=0)push(i,n);vDep()}
+function deshace(i){const d=LS(dk())||{},a=H(d,i);a.pop();if(a.length)d[i]=a;else delete d[i];LS(dk(),d);vDep()}
+function quita(i){const d=LS(dk())||{};delete d[i];LS(dk(),d);vDep()}
+function sube(){const t=S.t,k=t.id+'_'+t.dia+'_'+S.u.id,m=mk(LS(dk())||{}),n=Object.keys(m.cant).length;if(!n)return;
  if(!confirm(`¿Subir ${n} productos contados? Podrás corregir y volver a subir mientras el turno siga abierto.`))return;
- LS('up_'+k,d);db.collection('conteos').doc(k).set({tid:t.id,dia:t.dia,dep:S.u.id,nombre:S.u.nombre,cant:d,hora:Date.now()});vDep()}
+ LS('up_'+k,m);db.collection('conteos').doc(k).set({tid:t.id,dia:t.dia,dep:S.u.id,nombre:S.u.nombre,cant:m.cant,hist:m.hist,hora:Date.now()});vDep()}
 
 // ---------- administrador ----------
 function vAdmin(){
@@ -199,9 +208,16 @@ function aAcc(){
  <label>URL de la aplicación web</label><div class=row><input id=gu value="${esc(g.url||'')}" placeholder="https://script.google.com/macros/s/.../exec"></div>
  <label>Clave</label><div class=row><input id=gk value="${esc(g.token||'')}"></div>
  <label>Nombre de la hoja (vacío = la primera)</label><div class=row><input id=gh value="${esc(g.hoja||'')}"></div>
- <div class=row><button onclick=gsSave()>💾 Guardar conexión</button></div></div>`}
+ <div class=row><button onclick=gsSave()>💾 Guardar conexión</button></div></div>
+ <div class=card><h2>⚠️ Zona de peligro</h2><small>Borra el turno actual, todos los conteos subidos y todo el historial. Los accesos (nombres y PIN) y la conexión con Google Sheets se conservan.</small><div class=row><button class=d onclick=borraTodo()>🗑️ Borrar todo</button></div></div>`}
 function guardaAcc(){const a=S.acc,p=$('#ap').value;if(p.length<4)return alert('PIN de administrador: mínimo 4 dígitos.');
  db.collection('cfg').doc('acceso').set({admin:p,deps:a.deps.map(d=>({...d,nombre:$('#n_'+d.id).value.trim(),pin:$('#k_'+d.id).value.trim()}))}).then(()=>alert('Guardado.'))}
+async function borraTodo(){
+ if(!navigator.onLine)return alert('Necesitas internet para borrar todo.');
+ if(prompt('Esto borra el turno actual, todos los conteos y todo el historial. No se puede deshacer.\n\nEscribe BORRAR para confirmar:')!=='BORRAR')return;
+ try{for(const c of ['conteos','hist']){const q=await db.collection(c).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
+ await db.collection('cfg').doc('turno').delete();
+ Object.keys(localStorage).filter(k=>/^(dr_|up_)/.test(k)).forEach(k=>localStorage.removeItem(k));alert('Todo borrado.')}catch(e){alert('No se pudo borrar: '+e.message)}}
 init();
 </script>
 </body>
