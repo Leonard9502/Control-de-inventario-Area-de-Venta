@@ -77,7 +77,10 @@ function init(){
 }
 function setup(err){$('#app').innerHTML=`<div class=card><h2>Conectar con la nube</h2>${err?`<div class=msg>${esc(err)}</div>`:''}<p>Pega aquí el <b>firebaseConfig</b> de tu proyecto Firebase (Configuración del proyecto → Tus apps). Se guarda solo en este dispositivo.</p><textarea id=cf placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }'></textarea><div class=row><button onclick=guardaCfg()>Guardar y entrar</button></div></div>`}
 function guardaCfg(){try{const t=$('#cf').value;const o=new Function('return ('+t.slice(t.indexOf('{'),t.lastIndexOf('}')+1)+')')();if(!o.projectId)throw Error('Falta projectId');LS('fbcfg',o);location.reload()}catch(e){setup('No pude leer la configuración: '+e.message)}}
-function listenC(){const id=S.t?.id;if(!id){unC&&unC();unC=null;S.c=[];S.cid=null;return}if(S.cid===id)return;unC&&unC();S.cid=id;unC=db.collection('conteos').where('tid','==',id).onSnapshot(q=>{S.c=q.docs.map(d=>({id:d.id,...d.data()}));render()})}
+let unE;
+function listenC(){const id=S.t?.id;if(!id){unC&&unC();unE&&unE();unC=unE=null;S.c=[];S.e=[];S.cid=null;return}if(S.cid===id)return;unC&&unC();unE&&unE();S.cid=id;
+ unC=db.collection('conteos').where('tid','==',id).onSnapshot(q=>{S.c=q.docs.map(d=>({id:d.id,...d.data()}));render()});
+ unE=db.collection('entradas').where('tid','==',id).onSnapshot(q=>{S.e=q.docs.map(d=>({id:d.id,...d.data()}));render()})}
 function listenH(){if(unH||!db)return;unH=db.collection('hist').orderBy('cerrado','desc').onSnapshot(q=>{S.h=q.docs.map(d=>({id:d.id,...d.data()}));render()})}
 
 // ---------- render ----------
@@ -105,15 +108,29 @@ const dk=()=>'dr_'+S.t.id+'_'+S.t.dia+'_'+S.u.id;
 const H=(d,i)=>{const a=d?.[i];return Array.isArray(a)?a:a==null?[]:[{v:a,t:0}]},LV=a=>a.length?a[a.length-1].v:null;
 function mk(d){const cant={},hist={};Object.keys(d).forEach(i=>{const a=H(d,i);if(a.length){cant[i]=LV(a);hist[i]=a}});return{cant,hist}}
 const cs=m=>Object.keys(m.cant||{}).map(i=>i+'='+m.cant[i]+':'+(m.hist?.[i]||[]).map(e=>e.v+'@'+e.t).join(',')).join('|');
-function vIni(p,t){return `<div class=card><h2>📋 Existencia inicial</h2><small>Lo que había al empezar el Día ${t.dia} del turno.</small><div class=row><input id=qi placeholder="🔍 Buscar producto…" oninput=filtraI()></div><div class=sc><table><tr><th>Producto<th>Inicial</tr>${p.map(x=>`<tr data-n="${esc(nz(x.n))}"><td>${esc(x.n)}<td>${x.i??'—'}</tr>`).join('')}</table></div></div>`}
+const en=(i,d)=>r2((S.e||[]).filter(e=>e.dia==d&&e.idx==i).reduce((a,e)=>a+Number(e.cant),0));
+function vIni(p,t){return `<div class=card><h2>📋 Existencia inicial</h2><small>Lo que había al empezar el Día ${t.dia} más las entradas del día.</small><div class=row><input id=qi placeholder="🔍 Buscar producto…" oninput=filtraI()></div><div class=sc><table><tr><th>Producto<th>Inicial<th>Entradas<th>Total</tr>${p.map((x,i)=>{const e=en(i,t.dia);return `<tr data-n="${esc(nz(x.n))}"><td>${esc(x.n)}<td>${x.i??'—'}<td>${e?'+'+e:''}<td><b>${x.i==null&&!e?'—':r2((x.i??0)+e)}</b></tr>`}).join('')}</table></div></div>`}
+function vEnt(p,t){const L=(S.e||[]).filter(e=>e.dia==t.dia).sort((a,b)=>b.t-a.t);
+ return `<div class=card><h2>📥 Entrada de mercancía</h2><small>Registra lo que entra al área de venta durante el día. Se suma a la existencia inicial.</small>
+ <div class=row><input id=qe placeholder="🔍 Producto que entró…" autocomplete=off oninput=sugE()></div><div id=sge></div>
+ <div id=sele class=row hidden><b id=sne style="flex:1 1 100%"></b><input id=qte type=number inputmode=decimal min=0 step=any placeholder="Cantidad que entró" onkeydown="if(event.key=='Enter')agregaE()"><button onclick=agregaE()>Registrar</button></div></div>
+ <div class=card><h3>🕒 Entradas de este día (${L.length})</h3>${L.map(e=>`<div class=pr><span>${esc(p[e.idx]?.n)}<br><small>${esc(e.nombre)} · ${new Date(e.t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</small></span><b>+${e.cant}</b>${e.dep==S.u.id?`<button class=s onclick="quitaE('${e.id}')" title="Quitar">✕</button>`:''}</div>`).join('')||'<small>Aún no hay entradas registradas.</small>'}</div>`}
+function sugE(){S.se=null;$('#sele').hidden=true;const q=nz($('#qe').value).split(/\s+/).filter(Boolean),p=S.t.dias[S.t.dia];if(!q.length){$('#sge').innerHTML='';return}
+ const m=[];p.forEach((x,i)=>{if(q.every(w=>nz(x.n).includes(w)))m.push(i)});
+ $('#sge').innerHTML=m.slice(0,8).map(i=>`<div class=pr style="cursor:pointer" onclick="eligeE(${i})"><span>${esc(p[i].n)}</span></div>`).join('')||'<small>Sin coincidencias.</small>'}
+function eligeE(i){const p=S.t.dias[S.t.dia];S.se=i;$('#sge').innerHTML='';$('#qe').value=p[i].n;$('#sne').textContent=p[i].n;$('#sele').hidden=false;const e=$('#qte');e.value='';e.focus()}
+function agregaE(){const i=S.se,v=num($('#qte').value);if(i==null)return;if(v===null||v<=0)return alert('Escribe la cantidad que entró.');
+ const t=S.t;db.collection('entradas').add({tid:t.id,dia:t.dia,dep:S.u.id,nombre:S.u.nombre,idx:i,cant:v,t:Date.now()});S.se=null;vDep()}
+function quitaE(id){if(confirm('¿Quitar esta entrada?'))db.collection('entradas').doc(id).delete()}
 function filtraI(){const q=nz($('#qi').value).split(/\s+/).filter(Boolean);document.querySelectorAll('tr[data-n]').forEach(r=>r.style.display=q.every(w=>r.dataset.n.includes(w))?'':'none')}
 function vDep(){
  const t=S.t,app=$('#app');app.className='d';
  if(!t||t.estado!='abierto'||t.turno!=S.u.turno){app.innerHTML='<div class=card><h2>Sin turno abierto</h2><p>Todavía no hay un turno abierto para ti. Espera a que la administradora lo abra.</p></div>';return}
  const p=t.dias[t.dia]||[];
  if(!p.length){app.innerHTML=`<div class=card><h2>Turno ${t.turno} · Día ${t.dia}</h2><p>La lista de productos aún no está cargada.</p></div>`;return}
- const tabs=`<div class=tabs><a class="${S.dt!='i'?'on':''}" onclick="S.dt='c';vDep()">🧮 Conteo</a><a class="${S.dt=='i'?'on':''}" onclick="S.dt='i';vDep()">📋 Existencia inicial</a></div>`;
+ const tabs=`<div class=tabs><a class="${(S.dt!='i'&&S.dt!='e')?'on':''}" onclick="S.dt='c';vDep()">🧮 Conteo</a><a class="${S.dt=='i'?'on':''}" onclick="S.dt='i';vDep()">📋 Existencia inicial</a><a class="${S.dt=='e'?'on':''}" onclick="S.dt='e';vDep()">📥 Entradas</a></div>`;
  if(S.dt=='i'){app.innerHTML=tabs+vIni(p,t);return}
+ if(S.dt=='e'){app.innerHTML=tabs+vEnt(p,t);return}
  const key=t.id+'_'+t.dia+'_'+S.u.id,sv=S.c.find(x=>x.id==key);let dr=LS(dk());
  if(!dr){dr={};if(sv)Object.keys(sv.cant).forEach(i=>dr[i]=sv.hist?.[i]||[{v:sv.cant[i],t:0}]);LS(dk(),dr)}
  const idx=Object.keys(dr).filter(i=>H(dr,i).length).map(Number),cur=cs(mk(dr)),sent=LS('up_'+key)||sv,dirty=!!sent&&cs(sent)!==cur,sync=sv&&cs(sv)==cur;
@@ -163,9 +180,9 @@ function reabre(id){if(confirm('¿Reabrir el conteo para que lo corrija?')){db.c
 function continua(){const p=(S.t.dias[1]||[]).map(x=>({n:x.n,i:x.s,s:null}));
  if(confirm('¿Pasar al día 2? Se copian los productos con el sistema de cierre como inicial.'))db.collection('cfg').doc('turno').update({dia:2,'dias.2':p})}
 async function cierra(){if(!confirm('¿Cerrar el turno? Se guardará en el historial.'))return;
- const t=S.t,dias={};Object.keys(t.dias).forEach(d=>dias[d]={p:t.dias[d],c:S.c.filter(x=>x.dia==d).map(x=>({nombre:x.nombre,cant:x.cant}))});
+ const t=S.t,dias={};Object.keys(t.dias).forEach(d=>dias[d]={p:t.dias[d],c:S.c.filter(x=>x.dia==d).map(x=>({nombre:x.nombre,cant:x.cant})),e:(S.e||[]).filter(x=>x.dia==d).map(x=>({nombre:x.nombre,idx:x.idx,cant:x.cant,t:x.t}))});
  const b=db.batch();b.set(db.collection('hist').doc(t.id),{turno:t.turno,abierto:t.abierto,cerrado:Date.now(),dias});
- S.c.forEach(x=>b.delete(db.collection('conteos').doc(x.id)));b.update(db.collection('cfg').doc('turno'),{estado:'cerrado'});b.commit()}
+ S.c.forEach(x=>b.delete(db.collection('conteos').doc(x.id)));(S.e||[]).forEach(x=>b.delete(db.collection('entradas').doc(x.id)));b.update(db.collection('cfg').doc('turno'),{estado:'cerrado'});b.commit()}
 
 function calc(x,i,cs){
  const v=cs.map(c=>c.cant?.[i]),hay=v.some(a=>a!=null),tot=r2(v.reduce((a,b)=>a+Number(b??0),0)),hs=x.s!=null,d=r2(tot-(x.s??0));let e,c;
@@ -174,18 +191,21 @@ function calc(x,i,cs){
  return{v:v.filter(a=>a!=null),hay,tot,hs,d,e,c}}
 function tiles(p,cs){const n={ok:0,no:0,wa:0};p.forEach((x,i)=>n[calc(x,i,cs).c]++);
  return `<div class=st>${[['ok','✅','OK'],['no','⚠️','Con diferencia'],['wa','⏳','Pendientes']].map(([c,e,l])=>`<div class="tl ${c} ${S.fl==c?'on':''}" onclick="S.fl=S.fl=='${c}'?null:'${c}';render()"><b>${n[c]}</b>${e} ${l}</div>`).join('')}</div>`}
-function tabla(p,cs,fl){
- return `<div class=sc><table><tr><th>Producto<th>Inicial<th>Sistema<th>Contado<th>Dif.<th>Estado</tr>${p.map((x,i)=>({x,i,k:calc(x,i,cs)})).filter(o=>!fl||o.k.c==fl).map(({x,k})=>
- `<tr><td>${esc(x.n)}<td>${x.i??''}<td>${x.s??''}<td>${k.hay?k.tot:''}${k.v.length>1?` <small>(${k.v.join(' + ')})</small>`:''}<td>${k.hay&&k.hs?(k.d>0?'+':'')+k.d:''}<td><span class="pl ${k.c}">${k.e}</span></tr>`).join('')}</table></div>`}
+function tabla(p,cs,fl,es=[]){
+ const E=i=>r2(es.filter(e=>e.idx==i).reduce((a,e)=>a+Number(e.cant),0));
+ return `<div class=sc><table><tr><th>Producto<th>Inicial<th>Sistema<th>Contado<th>Dif.<th>Estado</tr>${p.map((x,i)=>({x,i,k:calc(x,i,cs),e:E(i)})).filter(o=>!fl||o.k.c==fl).map(({x,k,e})=>
+ `<tr><td>${esc(x.n)}<td>${e?`<b>${r2((x.i??0)+e)}</b> <small>(${x.i??0} + ${e})</small>`:(x.i??'')}<td>${x.s??''}<td>${k.hay?k.tot:''}${k.v.length>1?` <small>(${k.v.join(' + ')})</small>`:''}<td>${k.hay&&k.hs?(k.d>0?'+':'')+k.d:''}<td><span class="pl ${k.c}">${k.e}</span></tr>`).join('')}</table></div>`}
+function entList(d){const L=(S.e||[]).filter(e=>e.dia==d).sort((a,b)=>a.t-b.t),p=S.t.dias[d]||[];if(!L.length)return '';
+ return `<h3>📥 Entradas del día (${L.length})</h3><div class=sc><table><tr><th>Producto<th>Cant.<th>Quién<th>Hora</tr>${L.map(e=>`<tr><td>${esc(p[e.idx]?.n)}<td>+${e.cant}<td>${esc(e.nombre)}<td>${new Date(e.t).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</tr>`).join('')}</table></div>`}
 function aRes(){
  const t=S.t;if(!t||!t.dias)return '<div class=card>Aún no hay datos.</div>';
  const d=S.rd&&t.dias[S.rd]?S.rd:t.dia,p=t.dias[d]||[],cs=S.c.filter(x=>x.dia==d);
  const falta=S.acc.deps.filter(x=>x.turno==t.turno&&x.nombre&&!cs.find(c=>c.dep==x.id)).map(x=>x.nombre);
  return `<div class=card><h2>📊 Turno ${t.turno} · Día ${d}</h2><div class=row><select onchange="S.rd=+this.value;render()">${Object.keys(t.dias).map(k=>`<option value=${k} ${k==d?'selected':''}>Día ${k}</option>`).join('')}</select><button class=s onclick="exporta(${d})">⬇️ Descargar CSV</button><button onclick="gsPut(${d})">📤 Enviar a Google Sheets</button></div>
  ${falta.length?`<div class=msg>Falta subir: ${esc(falta.join(', '))}. Las diferencias no son definitivas.</div>`:''}
- ${p.length?tiles(p,cs)+tabla(p,cs,S.fl):'<p>Carga los datos de la hoja en la pestaña Turno.</p>'}<small>El sistema es la referencia: Contado = suma de lo que contaron las dependientas.</small></div>`}
+ ${p.length?tiles(p,cs)+tabla(p,cs,S.fl,(S.e||[]).filter(e=>e.dia==d))+entList(d):'<p>Carga los datos de la hoja en la pestaña Turno.</p>'}<small>El sistema es la referencia: Contado = suma de lo que contaron las dependientas.</small></div>`}
 function exporta(d){const t=S.t,p=t.dias[d],cs=S.c.filter(x=>x.dia==d);
- const rows=[['Producto','Inicial','Sistema','Contado','Diferencia','Estado']].concat(p.map((x,i)=>{const k=calc(x,i,cs);return [x.n,x.i??'',x.s??'',k.hay?k.tot:'',k.hay&&k.hs?k.d:'',k.e]}));
+ const rows=[['Producto','Inicial','Entradas','Sistema','Contado','Diferencia','Estado']].concat(p.map((x,i)=>{const k=calc(x,i,cs);return [x.n,x.i??'',en(i,d)||'',x.s??'',k.hay?k.tot:'',k.hay&&k.hs?k.d:'',k.e]}));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')],{type:'text/csv'}));a.download=`turno${t.turno}_dia${d}.csv`;a.click()}
 const gs=()=>LS('gs')||{};
 async function gsGet(){const g=gs();if(!g.url)return alert('Primero configura Google Sheets en Accesos.');
@@ -199,7 +219,7 @@ async function gsPut(d){const g=gs();if(!g.url)return alert('Primero configura G
 function gsSave(){LS('gs',{url:$('#gu').value.trim(),token:$('#gk').value.trim(),hoja:$('#gh').value.trim()});alert('Conexión guardada en este dispositivo.')}
 function aHist(){
  if(!S.h.length)return '<div class=card>Todavía no hay turnos cerrados.</div>';
- return S.h.map(h=>`<div class=card><h2>Turno ${h.turno} · cerrado ${new Date(h.cerrado).toLocaleString('es')}</h2>${Object.keys(h.dias).map(d=>`<h3>Día ${d}</h3>${tabla(h.dias[d].p,h.dias[d].c)}`).join('')}</div>`).join('')}
+ return S.h.map(h=>`<div class=card><h2>Turno ${h.turno} · cerrado ${new Date(h.cerrado).toLocaleString('es')}</h2>${Object.keys(h.dias).map(d=>`<h3>Día ${d}</h3>${tabla(h.dias[d].p,h.dias[d].c,null,h.dias[d].e||[])}`).join('')}</div>`).join('')}
 function aAcc(){
  const a=S.acc,g=gs();return `<div class=card><h2>🔐 Accesos</h2><label>PIN del administrador</label><div class=row><input id=ap value="${esc(a.admin)}"></div>
  ${[1,2].map(n=>`<h3>Turno ${n}</h3>`+a.deps.filter(d=>d.turno==n).map(d=>`<div class=row><input id=n_${d.id} placeholder="Nombre" value="${esc(d.nombre)}"><input id=k_${d.id} placeholder="PIN" value="${esc(d.pin)}"></div>`).join('')).join('')}
@@ -215,7 +235,7 @@ function guardaAcc(){const a=S.acc,p=$('#ap').value;if(p.length<4)return alert('
 async function borraTodo(){
  if(!navigator.onLine)return alert('Necesitas internet para borrar todo.');
  if(prompt('Esto borra el turno actual, todos los conteos y todo el historial. No se puede deshacer.\n\nEscribe BORRAR para confirmar:')!=='BORRAR')return;
- try{for(const c of ['conteos','hist']){const q=await db.collection(c).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
+ try{for(const c of ['conteos','entradas','hist']){const q=await db.collection(c).get();for(let i=0;i<q.docs.length;i+=400){const b=db.batch();q.docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}}
  await db.collection('cfg').doc('turno').delete();
  Object.keys(localStorage).filter(k=>/^(dr_|up_)/.test(k)).forEach(k=>localStorage.removeItem(k));alert('Todo borrado.')}catch(e){alert('No se pudo borrar: '+e.message)}}
 init();
